@@ -73,6 +73,16 @@ jobs:
       # empty strings, and with both empty Claude Code fails "Invalid API key" instead of signing in with workload
       # identity federation. Install the action's own pinned Claude Code version and start it through a launcher that
       # drops empty credential variables.
+      # TEMPORARY diagnostic: trade this run's GitHub OIDC token at Anthropic and print only the status and error.
+      - name: Federation check (temporary)
+        if: steps.gate.outputs.allowed == 'true'
+        run: |
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value)
+          echo "claims:"; cut -d. -f2 <<<"$jwt" | tr '_-' '/+' | base64 -d 2>/dev/null | jq -c '{iss,aud,repository_id,repository_owner_id,iat,exp,has_jti:(.jti!=null)}' || true
+          body=$(jq -n --arg a "$jwt" '{grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:$a,federation_rule_id:"fdrl_014SMCgAtdDRdWTNqt2Ro9ma",organization_id:"0cd783f5-4060-4cf8-bb36-7786f6a5b3a6",service_account_id:"svac_01791DMTnaWc6ZUnbK2Ah3kb"}')
+          resp=$(curl -sS -w '\n%{http_code}' -H 'content-type: application/json' -d "$body" https://api.anthropic.com/v1/oauth/token)
+          echo "status: $(tail -1 <<<"$resp")"; head -n -1 <<<"$resp" | jq -c 'del(.access_token,.refresh_token)'
+
       - name: Claude Code (launcher without empty credentials)
         id: claude-code
         if: steps.gate.outputs.allowed == 'true'
