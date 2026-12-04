@@ -73,7 +73,6 @@ jobs:
       # empty strings, and with both empty Claude Code fails "Invalid API key" instead of signing in with workload
       # identity federation. Install the action's own pinned Claude Code version and start it through a launcher that
       # drops empty credential variables.
-      # TEMPORARY diagnostic: trade this run's GitHub OIDC token at Anthropic and print only the status and error.
       - name: Claude Code (launcher without empty credentials)
         id: claude-code
         if: steps.gate.outputs.allowed == 'true'
@@ -88,8 +87,7 @@ jobs:
           printf '%s\n' '#!/usr/bin/env bash' \
             '[ -n "${ANTHROPIC_API_KEY:-}" ] || unset ANTHROPIC_API_KEY' \
             '[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset CLAUDE_CODE_OAUTH_TOKEN' \
-            "$HOME/.local/bin/claude \"\$@\" 2> >(tee -a \"$RUNNER_TEMP/claude-stderr.log\" >&2) | tee -a \"$RUNNER_TEMP/claude-stdout.jsonl\"" \
-            'exit "${PIPESTATUS[0]}"' > "$dir/claude"
+            "exec $HOME/.local/bin/claude \"\$@\"" > "$dir/claude"
           chmod +x "$dir/claude"
           echo "path=$dir/claude" >> "$GITHUB_OUTPUT"
 
@@ -128,13 +126,6 @@ jobs:
             --max-turns 15
             --allowedTools "Read,Glob,Grep"
             --json-schema '{"type":"object","required":["risk","difficulty","reasons"],"properties":{"risk":{"enum":["low","medium","high"]},"difficulty":{"enum":["low","medium","high"]},"reasons":{"type":"string"},"acceptance_criteria":{"type":"string"}}}'
-
-      # TEMPORARY diagnostic: Claude's error message, if its run ended in one (the action hides its output).
-      - name: Claude error (temporary)
-        if: always() && steps.claude-code.outputs.path != ''
-        run: |
-          jq -c 'select(.type=="result" and .is_error==true) | {subtype, result, errors}' "$RUNNER_TEMP/claude-stdout.jsonl" 2>/dev/null | cut -c1-600 || true
-          grep -iE "error|invalid|denied|unauthor|credit|federat|token" "$RUNNER_TEMP/claude-stderr.log" 2>/dev/null | grep -v 'sk-ant' | cut -c1-300 | head -20 || true
 
       - name: Label, explain, and route
         if: steps.gate.outputs.allowed == 'true'
