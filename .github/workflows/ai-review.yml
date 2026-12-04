@@ -80,7 +80,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # This job holds the automation app token and an Anthropic token, so it never runs anything the PR changed:
+      # This job holds the automation app token and the Claude token, so it never runs anything the PR changed:
       # every script comes from the base branch (copied to $RUNNER_TEMP/base); the PR checkout is only read.
       # The tier also uses the base branch's CODEOWNERS, so a PR can't lower its own tier.
       - name: Scripts from the base branch
@@ -134,39 +134,13 @@ jobs:
           app-id: ${{ secrets.AUTOMATION_APP_ID }}
           private-key: ${{ secrets.AUTOMATION_APP_KEY }}
 
-      # Workaround (remove when fixed upstream): the action passes ANTHROPIC_API_KEY and CLAUDE_CODE_OAUTH_TOKEN as
-      # empty strings, and with both empty Claude Code fails "Invalid API key" instead of signing in with workload
-      # identity federation. Install the action's own pinned Claude Code version and start it through a launcher that
-      # drops empty credential variables.
-      - name: Claude Code (launcher without empty credentials)
-        id: claude-code
-        if: github.event_name == 'pull_request' && steps.override.outputs.active != 'true' && steps.state.outputs.fork != 'true'
-        env:
-          CLAUDE_CODE_VERSION: "2.1.322"
-        run: |
-          for attempt in 1 2 3; do
-            curl -fsSL https://claude.ai/install.sh | bash -s -- "$CLAUDE_CODE_VERSION" && break
-            [ "$attempt" = 3 ] && exit 1; sleep 5
-          done
-          dir="$RUNNER_TEMP/claude-code-launcher"; mkdir -p "$dir"
-          printf '%s\n' '#!/usr/bin/env bash' \
-            '[ -n "${ANTHROPIC_API_KEY:-}" ] || unset ANTHROPIC_API_KEY' \
-            '[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset CLAUDE_CODE_OAUTH_TOKEN' \
-            "exec $HOME/.local/bin/claude \"\$@\"" > "$dir/claude"
-          chmod +x "$dir/claude"
-          echo "path=$dir/claude" >> "$GITHUB_OUTPUT"
-
       - name: Claude reviews
         id: review
         if: github.event_name == 'pull_request' && steps.override.outputs.active != 'true' && steps.state.outputs.fork != 'true'
         uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
         with:
-          # Anthropic: the workflow's GitHub OIDC token, traded for a short-lived token in the shipyard workspace
-          # (infra terraform/anthropic). No API key. These are IDs, not secrets.
-          anthropic_organization_id: 0cd783f5-4060-4cf8-bb36-7786f6a5b3a6
-          anthropic_federation_rule_id: fdrl_014SMCgAtdDRdWTNqt2Ro9ma
-          anthropic_service_account_id: svac_01791DMTnaWc6ZUnbK2Ah3kb
-          path_to_claude_code_executable: ${{ steps.claude-code.outputs.path }}
+          # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Agent and Dependabot PRs are opened by bots; they're reviewed like everyone else's.
           allowed_bots: "claude,claude[bot],dependabot,dependabot[bot],shipyard-automation,shipyard-automation[bot]"
           prompt: |

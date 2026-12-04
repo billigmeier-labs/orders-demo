@@ -5,11 +5,12 @@ For whoever presents or maintains the demo. Commands are in [infra/README.md](..
 
 ## Before a demo
 
-1. **Anthropic credit.** The Claude Code action (agents, triage, AI review, incidents) bills the Billigmeier
-   organization's workspace `shipyard`. There is no API key: each workflow signs in with its own GitHub OIDC token
-   (workload identity federation; infra `terraform/anthropic`). Claude Code needs *purchased* credit there: a
-   promotional credit covers the API and Agent SDK but not Claude Code, so CI fails with "Credit balance is too low"
-   even while the promo shows a balance. Top up before a demo.
+1. **Claude usage.** The Claude Code action (agents, triage, AI review, incidents) runs on Josh's Claude
+   subscription (`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`; repo and Dependabot secret, copy in 1Password
+   `claude-code-token`), so a demo draws on his plan's usage limits: up to 3 agents at once share them. The token lasts
+   a year; renew it with `just shipyard-claude-token` in the home repo. (Keyless sign-in through the Billigmeier
+   organization's `shipyard` workspace is set up in infra `terraform/anthropic`, but Claude Code there needs
+   purchased API credit.)
 2. **Credentials** (1Password vault `Service - Agent Shipyard`; `just env up` and `just env secrets` read it with
    the token in `~/.op-agent-token`, see [infra/README.md](../infra/README.md)):
    - `shipyard-automation-app`: the `shipyard-automation` GitHub App (App ID 5681201), as repo and Dependabot
