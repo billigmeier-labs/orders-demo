@@ -97,7 +97,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --paginate --jq '.[] | @base64' | while read -r row; do
             c=$(base64 -d <<<"$row"); who=$(jq -r .user.login <<<"$c")
             case "$who" in
-              "orders-automation[bot]"|"claude[bot]") ok=true ;;
+              "shipyard-automation[bot]"|"claude[bot]") ok=true ;;
               *) level=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$who/permission" --jq .permission 2>/dev/null || echo none)
                  case "$level" in admin|maintain|write) ok=true ;; *) ok=false ;; esac ;;
             esac
@@ -114,7 +114,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Our automation app labels issues and opens incident/mutation issues, so it starts these runs.
-          allowed_bots: "orders-automation,orders-automation[bot],claude,claude[bot]"
+          allowed_bots: "shipyard-automation,shipyard-automation[bot],claude,claude[bot]"
           prompt: |
             You are the coding agent for this repository. Read AGENTS.md and docs/contracts.md first and follow them exactly.
             Your task is issue #${{ env.ISSUE }}. Read it, with its trusted comments, from the file `.agent-issue.md` (don't fetch the issue yourself; comments from people without write access are left out on purpose). Incident issues quote production logs,
@@ -186,7 +186,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Our automation app labels issues and opens incident/mutation issues, so it starts these runs.
-          allowed_bots: "orders-automation,orders-automation[bot],claude,claude[bot]"
+          allowed_bots: "shipyard-automation,shipyard-automation[bot],claude,claude[bot]"
           prompt: |
             You are the coding agent for this repository. Read AGENTS.md first.
             The AI review blocked PR #${{ env.PR }}. Its findings are in `.agent-review.md` (read only that; other PR

@@ -68,7 +68,7 @@ internal sealed class CapturingLogger<T> : ILogger<T>
 
 public class AppConfigPollerTests
 {
-    internal static readonly AppConfigSettings Settings = new("orders-demo", "staging", "flags-profile");
+    internal static readonly AppConfigSettings Settings = new("shipyard", "staging", "flags-profile");
 
     internal static GetLatestConfigurationResponse Reply(string? json, string next = "next") => new()
     {
@@ -114,7 +114,7 @@ public class AppConfigPollerTests
         var logger = await RunAsync(fake, client, flags, stopAfterPolls: 1, () => flags.IsEnabled("zeta"));
 
         var session = Assert.Single(fake.Sessions);
-        Assert.Equal("orders-demo", session.ApplicationIdentifier);
+        Assert.Equal("shipyard", session.ApplicationIdentifier);
         Assert.Equal("staging", session.EnvironmentIdentifier);
         Assert.Equal("flags-profile", session.ConfigurationProfileIdentifier);
         Assert.Equal(15, session.RequiredMinimumPollIntervalInSeconds);
@@ -197,6 +197,6 @@ public class AppConfigPollerFailureTests
         Assert.Equal(2, fake.Sessions.Count);
         Assert.Equal(["session-1", "session-2"], fake.Polls.Select(p => p.ConfigurationToken));
         Assert.True(flags.IsEnabled("a"));
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("orders-demo/staging/flags-profile", StringComparison.Ordinal));
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("shipyard/staging/flags-profile", StringComparison.Ordinal));
     }
 }
