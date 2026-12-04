@@ -74,7 +74,11 @@ jobs:
         if: steps.gate.outputs.allowed == 'true'
         uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Anthropic: the workflow's GitHub OIDC token, traded for a short-lived token in the shipyard workspace
+          # (infra terraform/anthropic). No API key. These are IDs, not secrets.
+          anthropic_organization_id: 0cd783f5-4060-4cf8-bb36-7786f6a5b3a6
+          anthropic_federation_rule_id: fdrl_014SMCgAtdDRdWTNqt2Ro9ma
+          anthropic_service_account_id: svac_01791DMTnaWc6ZUnbK2Ah3kb
           # Our automation app labels issues and opens incident/mutation issues, so it starts these runs.
           allowed_bots: "shipyard-automation,shipyard-automation[bot],claude,claude[bot]"
           prompt: |

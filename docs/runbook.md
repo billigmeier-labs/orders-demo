@@ -5,12 +5,13 @@ For whoever presents or maintains the demo. Commands are in [infra/README.md](..
 
 ## Before a demo
 
-1. **Anthropic credit.** The Claude Code action (agents, triage, AI review) bills the `ANTHROPIC_API_KEY`
-   organization's *purchased* credit. A promotional credit there covers the API and Agent SDK but not Claude Code,
-   so CI fails with "Credit balance is too low" even while the promo shows a balance. Top up before a demo.
+1. **Anthropic credit.** The Claude Code action (agents, triage, AI review, incidents) bills the Billigmeier
+   organization's workspace `shipyard`. There is no API key: each workflow signs in with its own GitHub OIDC token
+   (workload identity federation; infra `terraform/anthropic`). Claude Code needs *purchased* credit there: a
+   promotional credit covers the API and Agent SDK but not Claude Code, so CI fails with "Credit balance is too low"
+   even while the promo shows a balance. Top up before a demo.
 2. **Credentials** (1Password vault `Service - Agent Shipyard`; `just env up` and `just env secrets` read it with
    the token in `~/.op-agent-token`, see [infra/README.md](../infra/README.md)):
-   - `anthropic-shipyard`: the repo secret `ANTHROPIC_API_KEY` (also a Dependabot secret).
    - `shipyard-automation-app`: the `shipyard-automation` GitHub App (App ID 5681201), as repo and Dependabot
      secrets `AUTOMATION_APP_ID` / `AUTOMATION_APP_KEY`. The PEM is stored on one line; rebuild the newlines when
      piping it into `gh secret set`.
